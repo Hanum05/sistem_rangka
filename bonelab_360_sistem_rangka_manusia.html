@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BoneLab 360° — Sistem Rangka Manusia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --navy-deep: #030b1b;
+    --navy: #06152f;
+    --blue: #0b3470;
+    --cyan: #35c9ff;
+    --cyan-glow: rgba(53, 201, 255, 0.35);
+    --gold: #ffc94a;
+    --gold-glow: rgba(255, 201, 74, 0.4);
+    --white: #eef7ff;
+    --muted: #a9c6e8;
+    --glass-bg: linear-gradient(145deg, rgba(16, 46, 93, 0.82), rgba(7, 27, 59, 0.94));
+    --glass-border: rgba(56, 139, 219, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 25%, #134080 0%, #071a38 50%, #030b1b 100%);
+    color: var(--white);
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header & Navigasi */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 28px;
+    border-bottom: 1px solid rgba(44, 117, 189, 0.45);
+    background: rgba(6, 21, 47, 0.86);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .brand-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand {
+    font-size: clamp(22px, 2.8vw, 32px);
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.5px;
+    text-shadow: 0 0 20px rgba(44, 170, 255, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand span {
+    color: var(--cyan);
+  }
+
+  .tag {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    margin-top: 2px;
+  }
+
+  nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid rgba(76, 156, 233, 0.65);
+    background: linear-gradient(135deg, #124b91, #0a2a59);
+    color: var(--white);
+    border-radius: 12px;
+    padding: 10px 15px;
+    font-weight: 700;
+    font-size: 13.5px;
+    transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  button:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 4px 15px rgba(53, 201, 255, 0.25);
+    transform: translateY(-1px);
+  }
+
+  button.active {
+    background: linear-gradient(135deg, var(--gold), #ff9e35);
+    color: #102038;
+    border-color: #ffe494;
+    box-shadow: 0 4px 18px var(--gold-glow);
+  }
+
+  /* Main Container */
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 24px;
+  }
+
+  .view {
+    display: none;
+    animation: fadeInView 0.32s ease;
+  }
+
+  .view.show {
+    display: block;
+  }
+
+  @keyframes fadeInView {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Eksplorasi 3D Grid */
+  .explore-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 410px);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .card-glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(44, 139, 210, 0.12);
+    backdrop-filter: blur(10px);
+  }
+
+  /* 3D Viewer */
+  .viewer {
+    min-height: 640px;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 62%, #15538f 0%, #09254a 45%, #051229 88%);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .viewer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(107, 188, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(107, 188, 255, 0.08) 1px, transparent 1px);
+    background-size: 38px 38px;
+    transform: perspective(520px) rotateX(58deg) scale(1.7);
+    transform-origin: bottom;
+    pointer-events: none;
+  }
+
+  .viewer-head {
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    right: 20px;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .viewer-head h2 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: 800;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  .viewer-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .active-pill {
+    background: rgba(6, 21, 47, 0.85);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 0 15px rgba(255, 201, 74, 0.25);
+    white-space: nowrap;
+  }
+
+  #scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    z-index: 1;
+  }
+
+  #scene:active {
+    cursor: grabbing;
+  }
+
+  /* Tooltip melayang saat hover tulang 3D */
+  .bone-tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 50;
+    background: rgba(5, 19, 43, 0.94);
+    border: 1px solid var(--cyan);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 12px var(--cyan-glow);
+    transform: translate(14px, -50%);
+    opacity: 0;
+    transition: opacity 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .bone-tooltip.visible {
+    opacity: 1;
+  }
+
+  .bone-tooltip small {
+    display: block;
+    color: var(--cyan);
+    font-weight: 500;
+    font-size: 10.5px;
+  }
+
+  /* Kontrol Viewer Bawah */
+  .viewer-footer {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    right: 16px;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .hint {
+    padding: 8px 14px;
+    background: rgba(6, 21, 47, 0.88);
+    border: 1px solid rgba(62, 155, 232, 0.65);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+    backdrop-filter: blur(6px);
+  }
+
+  .controls {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+
+  .controls button {
+    padding: 8px 12px;
+    font-size: 12.5px;
+    background: rgba(11, 44, 90, 0.9);
+  }
+
+  .controls button.toggle-on {
+    background: linear-gradient(135deg, #1994d6, #0f5da8);
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 14px var(--cyan-glow);
+  }
+
+  /* Quick Bone Selector Strip */
+  .quick-selector {
+    margin-top: 16px;
+    padding: 14px 18px;
+  }
+
+  .quick-selector-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quick-selector-head span {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 0.3px;
+  }
+
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .q-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(10, 39, 82, 0.85);
+    border: 1px solid rgba(68, 146, 224, 0.45);
+    color: #d4e8ff;
+  }
+
+  .q-chip:hover {
+    border-color: var(--cyan);
+    background: rgba(21, 72, 138, 0.95);
+  }
+
+  .q-chip.active {
+    background: linear-gradient(135deg, var(--gold), #ff9e35);
+    color: #102038;
+    border-color: #ffe494;
+  }
+
+  /* Panel Informasi Kanan */
+  .panel {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 640px;
+  }
+
+  .panel-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .panel h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .badge-group {
+    background: rgba(53, 201, 255, 0.16);
+    border: 1px solid rgba(53, 201, 255, 0.55);
+    color: var(--cyan);
+  }
+
+  .badge-type {
+    background: rgba(255, 201, 74, 0.16);
+    border: 1px solid rgba(255, 201, 74, 0.55);
+    color: var(--gold);
+  }
+
+  .bone-visual-box {
+    height: 165px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 45%, #d9ebfa 0%, #7ba0c4 58%, #1b3d68 100%);
+    border: 1px solid rgba(114, 187, 255, 0.45);
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 20px rgba(8, 25, 52, 0.35);
+  }
+
+  .bone-visual-box svg {
+    height: 142px;
+    width: 100%;
+    max-width: 210px;
+    filter: drop-shadow(0 6px 8px rgba(13, 30, 54, 0.45));
+    transition: transform 0.35s ease;
+  }
+
+  .bone-visual-box:hover svg {
+    transform: scale(1.06);
+  }
+
+  .info-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .info-tabs button {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    flex: 1;
+  }
+
+  .info-box {
+    background: rgba(5, 23, 52, 0.85);
+    border: 1px solid rgba(47, 120, 185, 0.65);
+    border-radius: 15px;
+    padding: 15px;
+    line-height: 1.6;
+    font-size: 14px;
+    flex: 1;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .info-box.pulse-update {
+    animation: infoPop 0.32s ease;
+  }
+
+  @keyframes infoPop {
+    0% { opacity: 0.45; transform: translateY(4px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .info-box h3 {
+    color: var(--gold);
+    margin: 0 0 8px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .info-box p {
+    margin: 0 0 10px;
+    color: #dfeeff;
+  }
+
+  .info-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  .panel-cta {
+    margin-top: 12px;
+    width: 100%;
+    background: rgba(18, 75, 145, 0.65);
+    border: 1px solid rgba(53, 201, 255, 0.5);
+    color: var(--cyan);
+    font-size: 12.5px;
+    padding: 9px 12px;
+  }
+
+  /* Bottom Highlight Cards */
+  .bottom {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+  }
+
+  .bottom-card {
+    padding: 18px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .bottom-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold);
+  }
+
+  .bottom-card h3 {
+    margin: 0 0 7px;
+    color: var(--gold);
+    font-size: 16px;
+  }
+
+  .bottom-card p {
+    margin: 0;
+    color: #c5dcf5;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  /* Content Cards (Materi, Kuis, Match, Kartu) */
+  .content-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  }
+
+  .content-card h2 {
+    margin-top: 0;
+    color: var(--gold);
+    font-size: 21px;
+  }
+
+  .content-card p, .content-card li {
+    line-height: 1.7;
+    color: #d8eaff;
+    font-size: 14.5px;
+  }
+
+  .content-card li {
+    margin-bottom: 8px;
+  }
+
+  .quiz-option, .match-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 9px 0;
+    padding: 13px 16px;
+    background: rgba(18, 57, 103, 0.85);
+    font-size: 14px;
+  }
+
+  .feedback {
+    margin-top: 14px;
+    font-weight: 700;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+
+  .progress {
+    height: 10px;
+    background: #132f52;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #29b9ff, #ffd15b);
+    width: 0%;
+    transition: width 0.35s ease;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Kartu Tulang */
+  .card-tools {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .card-tools input, .card-tools select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(74, 157, 224, 0.7);
+    background: rgba(6, 26, 57, 0.9);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .card-tools input:focus, .card-tools select:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(53, 201, 255, 0.2);
+  }
+
+  .bone-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 14px;
+  }
+
+  .bone-card {
+    border: 1px solid rgba(61, 142, 208, 0.65);
+    border-radius: 16px;
+    background: linear-gradient(155deg, #153d6b, #081c3a);
+    padding: 12px;
+    text-align: left;
+    min-height: 225px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bone-card:hover, .bone-card.selected {
+    border-color: #ffd15b;
+    box-shadow: 0 0 0 2px rgba(255, 209, 91, 0.35), 0 10px 25px rgba(0, 0, 0, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .bone-art {
+    height: 125px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, #dceaf7, #89a9c8 65%, #365779);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .bone-art svg {
+    height: 110px;
+    width: 100%;
+    max-width: 165px;
+    filter: drop-shadow(2px 4px 4px #1c2d43);
+  }
+
+  .bone-card strong {
+    font-size: 15.5px;
+    color: #fff;
+  }
+
+  .bone-card small {
+    color: #a9c6e8;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .card-detail {
+    margin-top: 18px;
+    border: 1px solid rgba(74, 157, 224, 0.75);
+    border-radius: 16px;
+    padding: 20px;
+    background: rgba(6, 26, 57, 0.92);
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .card-detail .bone-art {
+    height: 170px;
+  }
+
+  .card-detail .bone-art svg {
+    height: 152px;
+    max-width: 180px;
+  }
+
+  .card-detail h3 {
+    color: #ffd15a;
+    margin: 0 0 8px;
+    font-size: 20px;
+  }
+
+  .card-detail p {
+    line-height: 1.6;
+    margin: 6px 0;
+    color: #d8eaff;
+  }
+
+  .btn-3d-jump {
+    margin-top: 12px;
+    background: linear-gradient(135deg, var(--cyan), #1378c7);
+    color: #041329;
+    border-color: #8ce2ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  footer {
+    text-align: center;
+    color: #8eafd4;
+    font-size: 12px;
+    padding: 18px;
+  }
+
+  /* Responsivitas Tablet & Mobile */
+  @media (max-width: 1024px) {
+    .explore-grid {
+      grid-template-columns: 1fr;
+    }
+    .viewer {
+      min-height: 540px;
+    }
+    .panel {
+      min-height: auto;
+    }
+    .bottom {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 650px) {
+    header {
+      align-items: flex-start;
+      gap: 12px;
+      flex-direction: column;
+      padding: 14px 16px;
+    }
+    main {
+      padding: 12px;
+    }
+    .viewer {
+      min-height: 470px;
+    }
+    .viewer-head {
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hint {
+      font-size: 11px;
+      padding: 6px 11px;
+    }
+    .card-tools, .card-detail {
+      grid-template-columns: 1fr;
+    }
+    .bone-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .bone-card {
+      min-height: 200px;
+      padding: 10px;
+    }
+    .bone-art {
+      height: 100px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="boneTooltip" class="bone-tooltip" role="tooltip">
+  <span id="tooltipTitle">Tengkorak</span>
+  <small id="tooltipSub">Klik untuk melihat detail</small>
+</div>
+
+<header>
+  <div class="brand-wrap">
+    <div class="brand">🦴 BoneLab <span>360°</span></div>
+    <div class="tag">EXPLORE · LEARN · QUIZ</div>
+  </div>
+  <nav>
+    <button class="active" data-view="explore">Eksplorasi 3D</button>
+    <button data-view="materi">Materi</button>
+    <button data-view="quiz">Kuis</button>
+    <button data-view="match">Bone Match</button>
+    <button data-view="cards">Kartu Tulang</button>
+  </nav>
+</header>
+
+<main>
+  <!-- VIEW 1: EKSPLORASI 3D -->
+  <section id="explore" class="view show">
+    <div class="explore-grid">
+      <div class="viewer card-glass">
+        <div class="viewer-head">
+          <div>
+            <h2>Eksplorasi Kerangka Manusia 3D</h2>
+            <p>Seret untuk memutar · Scroll untuk zoom · Klik tulang untuk informasi</p>
+          </div>
+          <div class="active-pill" id="activeIndicator">Terpilih: Tengkorak</div>
+        </div>
+
+        <canvas id="scene"></canvas>
+
+        <div class="viewer-footer">
+          <div class="hint">✋ Putar 360° &amp; klik bagian tulang</div>
+          <div class="controls">
+            <button id="toggleXray" title="Mode transparan X-Ray">🩻 X-Ray</button>
+            <button id="spin" title="Putar model otomatis">⏸ Putar</button>
+            <button id="reset" title="Kembalikan posisi kamera">⟲ Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel card-glass">
+        <div class="panel-header-row">
+          <h2 id="boneTitle">Tengkorak</h2>
+        </div>
+        <div class="badge-row" id="boneBadges">
+          <span class="badge badge-group">Rangka Aksial</span>
+          <span class="badge badge-type">Tulang pipih</span>
+        </div>
+
+        <div class="bone-visual-box" id="boneSvgBox" aria-label="Ilustrasi anatomis tulang"></div>
+
+        <div class="info-tabs">
+          <button class="active" data-tab="info">Informasi</button>
+          <button data-tab="fungsi">Fungsi</button>
+          <button data-tab="fakta">Fakta</button>
+        </div>
+
+        <div class="info-box" id="boneInfo"></div>
+
+        <button class="panel-cta" id="openInCardsBtn">🃏 Buka Kartu Anatomi Tulang Ini →</button>
+      </aside>
+    </div>
+
+    <!-- Daftar Cepat Tulang (Sinkronisasi Dua Arah) -->
+    <div class="quick-selector card-glass">
+      <div class="quick-selector-head">
+        <span>⚡ Pilih Cepat Bagian Tulang (Sorot Otomatis di 3D):</span>
+        <small class="sub" id="boneCountLabel">16 Bagian Anatomi</small>
+      </div>
+      <div class="quick-chips" id="quickChips"></div>
+    </div>
+
+    <!-- Kartu Navigasi Bawah -->
+    <div class="bottom">
+      <div class="bottom-card card-glass" data-jump="materi">
+        <h3>📘 Materi Pembelajaran</h3>
+        <p>Pelajari fungsi rangka, pembagian rangka aksial &amp; apendikular, klasifikasi bentuk tulang, serta hubungan struktur dan fungsinya.</p>
+      </div>
+      <div class="bottom-card card-glass" data-jump="quiz">
+        <h3>🎯 Kuis Interaktif</h3>
+        <p>Uji pemahamanmu melalui 5 pertanyaan pilihan ganda dengan skor otomatis dan pembahasan langsung.</p>
+      </div>
+      <div class="bottom-card card-glass" data-jump="match">
+        <h3>🧩 Bone Match Game</h3>
+        <p>Cocokkan nama tulang dengan lokasi maupun ciri anatominya untuk melatih daya ingat visual.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: MATERI -->
+  <section id="materi" class="view">
+    <div class="content-card">
+      <h2>Materi: Sistem Rangka Manusia</h2>
+      <p>Sistem rangka merupakan susunan tulang yang membentuk kerangka tubuh manusia. Rangka berperan penting dalam menopang tubuh, memberi bentuk tubuh, melindungi organ-organ vital, membantu pergerakan bersama otot (alat gerak pasif), menyimpan mineral seperti kalsium dan fosfor, serta menjadi tempat pembentukan sel darah di sumsum tulang merah.</p>
+    </div>
+    <div class="content-card">
+      <h2>1. Rangka Aksial dan Rangka Apendikular</h2>
+      <ul>
+        <li><b>Rangka aksial (80 tulang):</b> meliputi tulang tengkorak, tulang belakang (vertebra), tulang rusuk (kosta), dan tulang dada (sternum). Berada pada sumbu utama tubuh dan berperan utama melindungi organ vital seperti otak, jantung, paru-paru, dan sumsum tulang belakang.</li>
+        <li><b>Rangka apendikular (126 tulang):</b> meliputi gelang bahu (klavikula dan skapula), anggota gerak atas (humerus, radius, ulna, karpal, metakarpal, falanges), gelang panggul (pelvis), dan anggota gerak bawah (femur, patella, tibia, fibula, tarsal, metatarsal, falanges). Berperan utama dalam pergerakan dan mobilitas tubuh.</li>
+      </ul>
+    </div>
+    <div class="content-card">
+      <h2>2. Klasifikasi Bentuk Tulang</h2>
+      <ul>
+        <li><b>Tulang pipa (tulang panjang):</b> berbentuk silindris memanjang dengan bagian ujung melebar, misalnya <i>femur</i>, <i>humerus</i>, <i>tibia</i>, dan <i>radius</i>.</li>
+        <li><b>Tulang pipih:</b> berbentuk lempengan tipis dan lebar untuk perlindungan organ serta perlekatan otot luas, misalnya tulang tengkorak, tulang rusuk, sternum, dan skapula.</li>
+        <li><b>Tulang pendek:</b> ukuran panjang, lebar, dan tebal relatif hampir sama (seperti kubus), misalnya tulang pergelangan tangan (karpal) dan pergelangan kaki (tarsal).</li>
+        <li><b>Tulang tidak beraturan:</b> memiliki bentuk kompleks yang tidak masuk kategori lain, misalnya ruas tulang belakang (vertebra) dan tulang panggul (pelvis).</li>
+        <li><b>Tulang sesamoid:</b> tulang kecil berbentuk seperti biji yang berkembang di dalam tendon untuk mengurangi gesekan, misalnya <i>patella</i> (tempurung lutut).</li>
+      </ul>
+    </div>
+    <div class="content-card">
+      <h2>3. Hubungan Struktur dan Fungsi Tulang</h2>
+      <p>Setiap bentuk tulang beradaptasi dengan tugas mekanisnya. Tulang pipa memiliki batang kompak yang kuat untuk menahan tekanan gravitasi dan bertindak sebagai tuas pengungkit saat otot berkontraksi. Tulang pipih menyediakan permukaan lebar untuk melindungi organ lunak di bawahnya. Sementara itu, patella melindungi sendi lutut dari benturan depan dan meningkatkan sudut tarikan otot paha sehingga gerak meluruskan kaki lebih efisien.</p>
+    </div>
+  </section>
+
+  <!-- VIEW 3: KUIS -->
+  <section id="quiz" class="view">
+    <div class="content-card">
+      <h2>🎯 Kuis Sistem Rangka</h2>
+      <p>Jawab lima pertanyaan berikut dengan memilih satu jawaban yang paling tepat.</p>
+      <div class="progress"><span id="bar"></span></div>
+      <p id="qCount" class="sub">Pertanyaan 1 dari 5</p>
+      <h3 id="question" style="font-size: 18px; margin: 10px 0 14px;"></h3>
+      <div id="options"></div>
+      <div id="quizFeedback" class="feedback"></div>
+      <button id="next" style="display:none; margin-top:14px;">Pertanyaan berikutnya →</button>
+    </div>
+  </section>
+
+  <!-- VIEW 4: BONE MATCH -->
+  <section id="match" class="view">
+    <div class="content-card">
+      <h2>🧩 Bone Match Challenge</h2>
+      <p>Pilih nama tulang yang paling sesuai dengan petunjuk anatomi di bawah ini!</p>
+      <div class="progress"><span id="matchBar"></span></div>
+      <p id="matchCount" class="sub">Tantangan 1 dari 5</p>
+      <h3 id="matchPrompt" style="font-size: 18px; margin: 10px 0 14px;"></h3>
+      <div id="matchOptions"></div>
+      <div id="matchFeedback" class="feedback"></div>
+      <button id="matchNext" style="display:none; margin-top:14px;">Lanjut →</button>
+    </div>
+  </section>
+
+  <!-- VIEW 5: KARTU TULANG -->
+  <section id="cards" class="view">
+    <div class="content-card">
+      <h2>🦴 Kartu Anatomi Tulang</h2>
+      <p>Amati ilustrasi skematis setiap tulang, pelajari letak dan fungsinya, lalu klik kartu untuk membuka pembahasan lengkap atau melihat posisinya langsung pada model 3D.</p>
+      <div class="card-tools">
+        <input id="boneSearch" type="search" placeholder="Cari nama atau bentuk tulang (misal: Femur, pipa, aksial)..." aria-label="Cari nama tulang">
+        <select id="boneFilter" aria-label="Filter kelompok tulang">
+          <option value="semua">Semua kelompok rangka</option>
+          <option value="Aksial">Rangka aksial</option>
+          <option value="Apendikular">Rangka apendikular</option>
+        </select>
+      </div>
+      <div id="boneCards" class="bone-cards"></div>
+      <div id="cardDetail" class="card-detail" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<footer>BoneLab 360° · Media Pembelajaran Biologi SMA Kelas XI · Model 3D Interaktif Sistem Rangka Manusia</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ==========================================
+// 1. DATABASE ANATOMI TULANG LENGKAP
+// ==========================================
+const BONE_DATA = {
+  'Tengkorak': {
+    type: 'Tulang pipih',
+    group: 'Aksial',
+    svg: 'skull',
+    where: 'Membentuk kerangka kepala bagian atas (kranium) dan wajah (fasial) termasuk rahang bawah (mandibula).',
+    fungsi: 'Melindungi otak dari benturan mekanis serta membentuk rongga pelindung bagi mata, hidung, telinga dalam, dan mulut.',
+    fact: 'Tengkorak manusia tersusun atas 22 tulang yang sebagian besar menyatu erat melalui sendi mati bergerigi yang disebut sutura.',
+    detail: 'Perhatikan kubah kranium yang melengkung untuk menyebarkan tekanan benturan, rongga mata (orbita), serta tulang rahang bawah yang dapat bergerak saat mengunyah.'
+  },
+  'Tulang belakang': {
+    type: 'Tulang tidak beraturan',
+    group: 'Aksial',
+    svg: 'spine',
+    where: 'Membentang sepanjang garis tengah punggung dari pangkal tengkorak (leher) hingga tulang ekor di panggul.',
+    fungsi: 'Menopang berat tubuh bagian atas, menjaga keseimbangan postur, memungkinkan tubuh membungkuk dan memutar, serta melindungi sumsum tulang belakang.',
+    fact: 'Tulang belakang memiliki lengkungan alami berbentuk huruf S yang berfungsi seperti pegas untuk meredam guncangan saat berjalan atau melompat.',
+    detail: 'Tersusun atas 33 ruas vertebra (7 servikal, 12 torakal, 5 lumbal, 5 sakral yang menyatu, dan 4 koksigeal). Di antara ruasnya terdapat cakram tulang rawan.'
+  },
+  'Tulang dada': {
+    type: 'Tulang pipih',
+    group: 'Aksial',
+    svg: 'sternum',
+    where: 'Terletak tepat di bagian tengah depan dinding rongga dada (toraks).',
+    fungsi: 'Menjadi tempat melekatnya tulang rawan rusuk sejati dan membantu melindungi jantung serta pembuluh darah besar di rongga dada.',
+    fact: 'Tulang dada (sternum) terbagi menjadi tiga bagian: hulu (manubrium), badan (korpus), dan taju pedang (prosesus xifoideus).',
+    detail: 'Sternum berbentuk memanjang pipih menyerupai dasi atau bilah pedang pendek dan terhubung dengan klavikula di bagian atas.'
+  },
+  'Tulang rusuk': {
+    type: 'Tulang pipih',
+    group: 'Aksial',
+    svg: 'ribs',
+    where: 'Melingkari rongga dada dari ruas tulang belakang torakal di punggung menuju tulang dada di bagian depan.',
+    fungsi: 'Membentuk sangkar pelindung bagi jantung dan paru-paru serta membantu mekanisme mengembang dan mengempisnya rongga dada saat bernapas.',
+    fact: 'Manusia umumnya memiliki 12 pasang tulang rusuk: 7 pasang rusuk sejati, 3 pasang rusuk palsu, dan 2 pasang rusuk melayang.',
+    detail: 'Bentuknya pipih dan melengkung elastis sehingga sangkar dada dapat membesar saat inspirasi dan kembali mengecil saat ekspirasi.'
+  },
+  'Klavikula': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'clavicle',
+    where: 'Terletak melintang di bagian depan atas dada, menghubungkan tulang dada (sternum) dengan tulang belikat (skapula).',
+    fungsi: 'Menyangga lengan agar dapat bergerak leluasa menjauhi tubuh dan menyalurkan gaya mekanis dari lengan ke rangka aksial.',
+    fact: 'Klavikula (tulang selangka) berbentuk menyerupai huruf S landai dan merupakan satu-satunya tulang panjang yang posisinya horizontal.',
+    detail: 'Klavikula mudah diraba tepat di bawah kulit pangkal leher dan berperan menjaga posisi sendi bahu tetap stabil.'
+  },
+  'Skapula': {
+    type: 'Tulang pipih',
+    group: 'Apendikular',
+    svg: 'scapula',
+    where: 'Terletak di bagian punggung atas sebelah kanan dan kiri, di belakang tulang rusuk bagian atas.',
+    fungsi: 'Menjadi tempat perlekatan berbagai otot penggerak bahu dan lengan serta membentuk mangkuk sendi bahu bersama humerus.',
+    fact: 'Skapula (tulang belikat) memiliki bentuk segitiga pipih dengan tonjolan tulang di bagian belakang yang disebut spina skapula.',
+    detail: 'Permukaan skapula yang lebar memungkinkan banyak otot bahu menempel kuat sehingga lengan memiliki jangkauan gerak paling luas di tubuh.'
+  },
+  'Humerus': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'long',
+    where: 'Membentuk kerangka lengan atas, membentang dari sendi bahu hingga sendi siku.',
+    fungsi: 'Menghubungkan gelang bahu dengan lengan bawah serta menjadi tuas pengungkit utama bagi otot bisep dan trisep.',
+    fact: 'Humerus merupakan tulang terbesar dan terpanjang pada anggota gerak atas.',
+    detail: 'Ujung atasnya memiliki kepala membulat (kaput humeri) yang masuk ke rongga sendi bahu, sedangkan ujung bawahnya bersendi dengan radius dan ulna.'
+  },
+  'Radius': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'radius',
+    where: 'Terletak pada lengan bawah di sisi lateral (sejajar dengan ibu jari).',
+    fungsi: 'Memungkinkan gerak memutar lengan bawah (pronasi dan supinasi) serta membentuk sendi utama dengan pergelangan tangan.',
+    fact: 'Saat telapak tangan menelungkup, tulang radius berputar menyilang di atas tulang ulna.',
+    detail: 'Radius memiliki ujung atas berbentuk cakram kecil di siku dan ujung bawah yang lebih lebar di dekat pergelangan tangan.'
+  },
+  'Ulna': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'ulna',
+    where: 'Terletak pada lengan bawah di sisi medial (sejajar dengan jari kelingking).',
+    fungsi: 'Membentuk sendi engsel yang kokoh pada siku bersama humerus untuk menekuk dan meluruskan lengan.',
+    fact: 'Tonjolan keras yang dapat kita rasakan di bagian belakang siku adalah ujung atas tulang ulna (olekranon).',
+    detail: 'Ulna berukuran lebih panjang di bagian proksimal (siku) dan meruncing ke arah pergelangan tangan.'
+  },
+  'Tulang tangan': {
+    type: 'Tulang pendek & pipa',
+    group: 'Apendikular',
+    svg: 'hand',
+    where: 'Membentuk pergelangan tangan (karpal), telapak tangan (metakarpal), dan jari-jari tangan (falanges).',
+    fungsi: 'Memungkinkan gerakan menggenggam, menjepit, menulis, dan manipulasi benda dengan ketelitian tinggi.',
+    fact: 'Setiap tangan manusia tersusun atas 27 tulang kecil (8 karpal, 5 metakarpal, dan 14 falanges).',
+    detail: 'Kombinasi tulang-tulang pendek pada pergelangan dan tulang pipa mini pada jari menghasilkan kelenturan gerak yang luar biasa.'
+  },
+  'Pelvis': {
+    type: 'Tulang tidak beraturan',
+    group: 'Apendikular',
+    svg: 'pelvis',
+    where: 'Terletak di bagian bawah batang tubuh, menghubungkan tulang belakang dengan kedua tungkai bawah.',
+    fungsi: 'Menopang berat tubuh bagian atas saat duduk maupun berdiri, menyalurkan beban ke tungkai, serta melindungi organ panggul.',
+    fact: 'Pelvis (gelang panggul) tersusun atas tulang usus (ilium), tulang duduk (ischium), dan tulang kemaluan (pubis) yang menyatu.',
+    detail: 'Pada sisi kanan dan kiri pelvis terdapat rongga mangkuk dalam bernama asetabulum sebagai tempat masuknya kepala tulang paha (femur).'
+  },
+  'Femur': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'long',
+    where: 'Membentuk kerangka paha, membentang dari sendi panggul hingga sendi lutut.',
+    fungsi: 'Menopang seluruh berat tubuh bagian atas dan menjadi pengungkit utama saat berjalan, berlari, maupun melompat.',
+    fact: 'Femur adalah tulang terpanjang, terberat, dan terkuat di seluruh tubuh manusia.',
+    detail: 'Bagian atas femur memiliki leher dan kepala bulat yang masuk ke panggul, sedangkan bagian bawahnya memiliki dua bonggol besar untuk sendi lutut.'
+  },
+  'Patella': {
+    type: 'Tulang sesamoid',
+    group: 'Apendikular',
+    svg: 'patella',
+    where: 'Terletak tepat di bagian depan sendi lutut.',
+    fungsi: 'Melindungi bagian depan sendi lutut dan meningkatkan daya ungkit otot paha depan saat meluruskan kaki.',
+    fact: 'Patella (tempurung lutut) merupakan tulang sesamoid terbesar dalam tubuh yang tertanam di dalam tendon otot.',
+    detail: 'Berbentuk segitiga membulat dengan permukaan belakang yang licin agar dapat meluncur mulus di atas ujung bawah femur.'
+  },
+  'Tibia': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'tibia',
+    where: 'Terletak di tungkai bawah bagian depan-dalam (sisi ibu jari kaki).',
+    fungsi: 'Menyalurkan sebagian besar beban berat badan dari sendi lutut menuju pergelangan kaki.',
+    fact: 'Tibia dikenal sebagai tulang kering karena sisi depannya terletak sangat dekat dengan permukaan kulit tanpa lapisan otot tebal.',
+    detail: 'Tibia memiliki batang kokoh berbentuk prisma segitiga dan ujung bawah yang membentuk mata kaki bagian dalam.'
+  },
+  'Fibula': {
+    type: 'Tulang pipa',
+    group: 'Apendikular',
+    svg: 'fibula',
+    where: 'Terletak di tungkai bawah bagian luar (sisi kelingking kaki), sejajar di samping tibia.',
+    fungsi: 'Menstabilkan sendi pergelangan kaki dan menjadi tempat melekatnya otot-otot tungkai bawah.',
+    fact: 'Fibula (tulang betis) jauh lebih ramping dibanding tibia dan tidak menanggung beban utama berat badan.',
+    detail: 'Ujung bawah fibula menonjol membentuk mata kaki bagian luar yang menjaga pergelangan kaki tidak mudah terkilir.'
+  },
+  'Tulang kaki': {
+    type: 'Tulang pendek & pipa',
+    group: 'Apendikular',
+    svg: 'foot',
+    where: 'Membentuk pergelangan kaki (tarsal), telapak kaki (metatarsal), dan jari-jari kaki (falanges).',
+    fungsi: 'Menopang berat badan saat berdiri, meredam hentakan saat melangkah, dan menjaga keseimbangan tubuh.',
+    fact: 'Setiap kaki memiliki 26 tulang yang tersusun membentuk lengkungan elastis (arkus pedis).',
+    detail: 'Tulang tumit (kalkaneus) adalah tulang tarsal terbesar yang menerima tumpuan pertama saat kaki menyentuh tanah.'
+  }
+};
+
+const BONE_NAMES = Object.keys(BONE_DATA);
+
+// ==========================================
+// 2. ILUSTRASI SVG SKEMATIS ANATOMI TULANG
+// ==========================================
+function getBoneSvg(kind) {
+  const open = `<svg viewBox="0 0 180 140" role="img" aria-label="Ilustrasi skematis tulang">
+    <defs>
+      <linearGradient id="boneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fffaf0"/>
+        <stop offset="55%" stop-color="#efe3c8"/>
+        <stop offset="100%" stop-color="#cbbba0"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#boneGrad)" stroke="#7c6f59" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">`;
+  let body = '';
+
+  switch (kind) {
+    case 'skull':
+      body = `
+        <path d="M90 12 C50 12 33 40 37 72 C39 89 50 96 58 103 L62 122 Q90 133 118 122 L122 103 C130 96 141 89 143 72 C147 40 130 12 90 12 Z"/>
+        <path d="M55 58 Q69 42 81 60 Q79 78 64 79 Z M99 60 Q111 42 125 58 L116 79 Q101 78 99 60 Z" fill="#3a526b"/>
+        <path d="M90 72 L81 97 L99 97 Z" fill="#3a526b"/>
+        <path d="M70 107 L110 107 M78 102 L78 115 M86 102 L86 116 M94 102 L94 116 M102 102 L102 115" fill="none"/>`;
+      break;
+    case 'spine':
+      for (let i = 0; i < 7; i++) {
+        const y = 8 + i * 18;
+        const offset = Math.sin(i * 0.85) * 4;
+        body += `<path d="M${73 + offset} ${y} Q${90 + offset} ${y - 5} ${107 + offset} ${y} L${119 + offset} ${y + 7} L${107 + offset} ${y + 13} L${73 + offset} ${y + 13} L${61 + offset} ${y + 7} Z"/>`;
+      }
+      break;
+    case 'ribs':
+      for (let i = 0; i < 6; i++) {
+        const y = 22 + i * 16;
+        const spread = 52 - i * 3;
+        body += `
+          <path d="M86 ${y} C${86 - spread} ${y - 16} ${76 - spread} ${y - 4} ${84 - spread * 0.7} ${y + 11} C${88 - spread * 0.4} ${y + 18} 74 ${y + 12} 86 ${y + 5}" fill="none" stroke-width="6.5"/>
+          <path d="M94 ${y} C${94 + spread} ${y - 16} ${104 + spread} ${y - 4} ${96 + spread * 0.7} ${y + 11} C${92 + spread * 0.4} ${y + 18} 106 ${y + 12} 94 ${y + 5}" fill="none" stroke-width="6.5"/>`;
+      }
+      body += `<rect x="86" y="14" width="8" height="108" rx="4"/>`;
+      break;
+    case 'sternum':
+      body = `
+        <path d="M72 14 Q90 6 108 14 L103 38 L77 38 Z"/>
+        <path d="M78 41 L102 41 L99 102 L81 102 Z"/>
+        <path d="M84 105 L96 105 L90 126 Z"/>`;
+      break;
+    case 'clavicle':
+      body = `<path d="M22 84 C42 52 72 52 94 70 C116 86 142 84 158 58 C163 64 161 73 153 79 C134 95 108 94 86 78 C66 64 44 66 28 92 C21 93 19 88 22 84 Z"/>`;
+      break;
+    case 'scapula':
+      body = `
+        <path d="M44 22 L136 28 L94 124 C86 128 79 124 75 114 L44 22 Z"/>
+        <path d="M42 42 L134 32" stroke-width="6" fill="none"/>
+        <circle cx="136" cy="36" r="10"/>`;
+      break;
+    case 'pelvis':
+      body = `
+        <path d="M90 34 C68 8 26 16 26 48 C26 76 48 86 58 66 C65 52 72 55 75 78 L64 118 L83 126 L90 98 L97 126 L116 118 L105 78 C108 55 115 52 122 66 C132 86 154 76 154 48 C154 16 112 8 90 34 Z"/>
+        <ellipse cx="53" cy="52" rx="12" ry="16" fill="#3a526b"/>
+        <ellipse cx="127" cy="52" rx="12" ry="16" fill="#3a526b"/>`;
+      break;
+    case 'patella':
+      body = `<path d="M90 18 C124 18 140 50 124 84 Q110 114 90 126 Q70 114 56 84 C40 50 56 18 90 18 Z"/>`;
+      break;
+    case 'radius':
+      body = `<path d="M77 12 Q90 5 100 15 L97 29 L106 112 Q106 126 91 128 Q76 126 77 112 L85 29 Z"/>`;
+      break;
+    case 'ulna':
+      body = `<path d="M62 12 Q51 6 50 22 Q50 39 70 40 L77 113 Q77 128 91 128 Q105 128 105 113 L96 40 Q123 34 123 20 Q121 6 109 12 L94 23 L78 23 Z"/>`;
+      break;
+    case 'tibia':
+      body = `<path d="M64 12 Q90 4 116 12 L106 31 L100 110 Q90 128 80 110 L74 31 Z"/>`;
+      break;
+    case 'fibula':
+      body = `<path d="M84 12 Q93 5 100 16 L94 33 L102 110 Q100 126 89 129 Q78 125 81 110 L87 33 Z"/>`;
+      break;
+    case 'hand':
+      body = `
+        <rect x="66" y="76" width="48" height="36" rx="12"/>
+        <path d="M68 78 L58 36 M79 76 L76 22 M90 76 L91 18 M101 76 L105 25 M112 82 L126 50" stroke-width="8" fill="none"/>`;
+      break;
+    case 'foot':
+      body = `
+        <path d="M46 86 C46 66 72 56 102 68 L138 88 C146 93 144 106 132 108 L54 108 C46 108 46 96 46 86 Z"/>
+        <circle cx="136" cy="96" r="6"/>`;
+      break;
+    default: // long bone (femur / humerus)
+      body = `<path d="M54 25 C34 9 23 30 39 46 L71 74 L101 104 C115 122 140 105 123 88 L93 58 L64 30 C61 27 57 25 54 25 Z"/>`;
+  }
+
+  return open + body + `</g></svg>`;
+}
+
+// ==========================================
+// 3. SETUP THREE.JS & MODEL KERANGKA 3D DETAIL
+// ==========================================
+const canvas = document.querySelector('#scene');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 3.1, 11.2);
+const DEFAULT_TARGET = new THREE.Vector3(0, 3.05, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+// Pencahayaan Studio 3 Titik
+scene.add(new THREE.HemisphereLight(0xe4f3ff, 0x1e3252, 1.85));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(4.5, 8.5, 6.5);
+keyLight.castShadow = true;
+scene.add(keyLight);
+
+const rimLight = new THREE.PointLight(0x35c9ff, 32, 18);
+rimLight.position.set(-4.5, 4.2, -3.5);
+scene.add(rimLight);
+
+const fillLight = new THREE.PointLight(0xffc94a, 14, 15);
+fillLight.position.set(4, 2.2, -3);
+scene.add(fillLight);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.copy(DEFAULT_TARGET);
+controls.minDistance = 4.8;
+controls.maxDistance = 16;
+controls.maxPolarAngle = Math.PI * 0.89;
+
+const model = new THREE.Group();
+scene.add(model);
+
+// Kelompok Mesh per Tulang untuk Highlight Terpadu
+const boneMeshes = {};
+BONE_NAMES.forEach(name => { boneMeshes[name] = []; });
+const clickable = [];
+
+let xrayMode = false;
+
+function makeBoneMaterial(baseColor = 0xebe0c5) {
+  return new THREE.MeshStandardMaterial({
+    color: baseColor,
+    roughness: 0.58,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 1
+  });
+}
+
+function registerMesh(name, mesh) {
+  mesh.userData.bone = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  model.add(mesh);
+  clickable.push(mesh);
+  if (!boneMeshes[name]) boneMeshes[name] = [];
+  boneMeshes[name].push(mesh);
+  return mesh;
+}
+
+// Helper: Tulang Pipa dengan Bonggol Sendi di Kedua Ujung
+function addLimbBone(name, a, b, rTop = 0.08, rBot = 0.075, jointScale = 1.38, color = 0xebe0c5) {
+  const A = new THREE.Vector3(...a);
+  const B = new THREE.Vector3(...b);
+  const dir = B.clone().sub(A);
+  const len = dir.length();
+  const mid = A.clone().add(B).multiplyScalar(0.5);
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+
+  const mat = makeBoneMaterial(color);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rBot, rTop, len, 16), mat);
+  shaft.position.copy(mid);
+  shaft.quaternion.copy(quat);
+  registerMesh(name, shaft);
+
+  if (jointScale > 1) {
+    const j1 = new THREE.Mesh(new THREE.SphereGeometry(rTop * jointScale, 14, 12), makeBoneMaterial(color));
+    j1.position.copy(A);
+    registerMesh(name, j1);
+
+    const j2 = new THREE.Mesh(new THREE.SphereGeometry(rBot * jointScale, 14, 12), makeBoneMaterial(color));
+    j2.position.copy(B);
+    registerMesh(name, j2);
+  }
+}
+
+// Helper: Kurva Tabung Halus (untuk Rusuk & Klavikula)
+function addCurvedBone(name, points, radius = 0.036, color = 0xe7dcc0) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const geom = new THREE.TubeGeometry(curve, 18, radius, 10, false);
+  const mesh = new THREE.Mesh(geom, makeBoneMaterial(color));
+  return registerMesh(name, mesh);
+}
+
+// --- A. TENGKORAK (Kranium, Rongga Mata, Tulang Pipi, Rahang Bawah) ---
+const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.44, 24, 20), makeBoneMaterial(0xefe5cc));
+cranium.position.set(0, 5.88, -0.04);
+cranium.scale.set(0.92, 1.08, 1.12);
+registerMesh('Tengkorak', cranium);
+
+const faceUpper = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.36), makeBoneMaterial(0xeadfc4));
+faceUpper.position.set(0, 5.62, 0.22);
+registerMesh('Tengkorak', faceUpper);
+
+// Rongga mata gelap untuk detail anatomis
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x16263d, roughness: 0.9 });
+[-0.13, 0.13].forEach(x => {
+  const orbit = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), eyeMat);
+  orbit.position.set(x, 5.71, 0.36);
+  orbit.scale.set(1.05, 0.9, 0.6);
+  registerMesh('Tengkorak', orbit);
+});
+
+// Tulang hidung & rahang bawah (mandibula)
+const nasal = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.15, 4), makeBoneMaterial(0xe3d6b8));
+nasal.position.set(0, 5.64, 0.42);
+nasal.rotation.x = -0.25;
+registerMesh('Tengkorak', nasal);
+
+addCurvedBone('Tengkorak', [
+  [-0.22, 5.58, 0.08],
+  [-0.18, 5.36, 0.28],
+  [0, 5.31, 0.38],
+  [0.18, 5.36, 0.28],
+  [0.22, 5.58, 0.08]
+], 0.052, 0xe6dac0);
+
+// --- B. TULANG BELAKANG (22 Ruas dengan Lengkungan Alami S-Curve) ---
+const spineCount = 22;
+for (let i = 0; i < spineCount; i++) {
+  const t = i / (spineCount - 1);
+  const y = 5.32 - t * 2.28;
+  // Lengkungan S-curve: servikal depan, torakal belakang, lumbal depan
+  const zCurve = Math.sin(t * Math.PI * 2.15) * 0.085 - 0.06;
+  const radius = 0.075 + t * 0.048;
+
+  const bodyDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius * 1.04, 0.078, 14),
+    makeBoneMaterial(i % 2 === 0 ? 0xe6dac0 : 0xd9ccb0)
+  );
+  bodyDisc.position.set(0, y, zCurve);
+  registerMesh('Tulang belakang', bodyDisc);
+
+  // Prosesus spinosus (tonjolan belakang vertebra)
+  const spinous = new THREE.Mesh(
+    new THREE.BoxGeometry(0.036, 0.055, 0.13),
+    makeBoneMaterial(0xd8cbb0)
+  );
+  spinous.position.set(0, y - 0.01, zCurve - radius - 0.04);
+  spinous.rotation.x = 0.35;
+  registerMesh('Tulang belakang', spinous);
+}
+
+// --- C. TULANG DADA (Sternum: Manubrium, Korpus, Xifoideus) ---
+const manubrium = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.065), makeBoneMaterial(0xede1c6));
+manubrium.position.set(0, 4.86, 0.28);
+manubrium.rotation.x = -0.16;
+registerMesh('Tulang dada', manubrium);
+
+const sternumBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.055), makeBoneMaterial(0xe9dcc0));
+sternumBody.position.set(0, 4.46, 0.33);
+sternumBody.rotation.x = -0.06;
+registerMesh('Tulang dada', sternumBody);
+
+const xiphoid = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 6), makeBoneMaterial(0xdfd1b4));
+xiphoid.position.set(0, 4.11, 0.33);
+xiphoid.rotation.x = Math.PI;
+registerMesh('Tulang dada', xiphoid);
+
+// --- D. TULANG RUSUK (10 Pasang Melengkung Anatomis) ---
+for (let i = 0; i < 10; i++) {
+  const yBack = 4.95 - i * 0.145;
+  const yFront = 4.82 - i * 0.125;
+  const width = 0.42 + Math.sin((i / 9) * Math.PI) * 0.26;
+  const depthFront = i < 7 ? 0.32 : 0.24 - (i - 7) * 0.06;
+  const frontX = i < 7 ? 0.07 : 0.16 + (i - 7) * 0.08;
+
+  [-1, 1].forEach(side => {
+    addCurvedBone('Tulang rusuk', [
+      [side * 0.08, yBack, -0.11],
+      [side * (width * 0.85), yBack - 0.04, -0.14],
+      [side * width, (yBack + yFront) * 0.5, 0.08],
+      [side * (width * 0.72), yFront, depthFront],
+      [side * frontX, yFront + (i >= 7 ? 0.06 : 0), depthFront + 0.01]
+    ], 0.032, 0xe9dec4);
+  });
+}
+
+// --- E. GELANG BAHU (Klavikula & Skapula) ---
+[-1, 1].forEach(side => {
+  // Klavikula (S-curve dari manubrium ke akromion)
+  addCurvedBone('Klavikula', [
+    [side * 0.09, 4.95, 0.26],
+    [side * 0.36, 4.99, 0.24],
+    [side * 0.62, 4.97, 0.08],
+    [side * 0.82, 4.95, -0.02]
+  ], 0.042, 0xefe4cb);
+
+  // Skapula (Segitiga pipih di punggung atas)
+  const scap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.54, 3), makeBoneMaterial(0xe3d6ba));
+  scap.position.set(side * 0.54, 4.62, -0.22);
+  scap.rotation.set(Math.PI + 0.12, side * 0.25, side * -0.18);
+  scap.scale.set(1, 1, 0.22);
+  registerMesh('Skapula', scap);
+});
+
+// --- F. ANGGOTA GERAK ATAS (Humerus, Radius, Ulna, Tulang Tangan) ---
+[-1, 1].forEach(side => {
+  const shoulder = [side * 0.84, 4.86, -0.02];
+  const elbow = [side * 1.02, 3.68, -0.04];
+  const wristRadius = [side * 1.18, 2.58, 0.08];
+  const wristUlna = [side * 1.07, 2.58, -0.04];
+
+  addLimbBone('Humerus', shoulder, elbow, 0.092, 0.078, 1.35);
+  addLimbBone('Radius', [side * 1.05, 3.66, 0.03], wristRadius, 0.048, 0.058, 1.25);
+  addLimbBone('Ulna', [side * 0.98, 3.68, -0.05], wristUlna, 0.058, 0.042, 1.25);
+
+  // Telapak tangan (Karpal & Metakarpal)
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.065), makeBoneMaterial(0xe7dbc0));
+  palm.position.set(side * 1.14, 2.38, 0.03);
+  palm.rotation.y = side * 0.35;
+  registerMesh('Tulang tangan', palm);
+
+  // 5 Jari tangan (Falanges)
+  for (let f = 0; f < 5; f++) {
+    const fLen = f === 0 ? 0.14 : (f === 2 ? 0.24 : 0.20);
+    const zOff = (f - 2) * 0.042;
+    const xSpread = f === 0 ? side * 0.07 : 0;
+    addLimbBone(
+      'Tulang tangan',
+      [side * 1.14 + xSpread, 2.26, 0.03 + zOff],
+      [side * 1.16 + xSpread * 1.5, 2.26 - fLen, 0.04 + zOff * 1.15],
+      0.018, 0.014, 1.1
+    );
+  }
+});
+
+// --- G. GELANG PANGGUL / PELVIS ---
+const sacrum = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.36, 5), makeBoneMaterial(0xdfd2b5));
+sacrum.position.set(0, 2.94, -0.14);
+sacrum.rotation.x = Math.PI - 0.25;
+registerMesh('Pelvis', sacrum);
+
+[-1, 1].forEach(side => {
+  // Sayap Ilium
+  const ilium = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.38, 14), makeBoneMaterial(0xe9ddc2));
+  ilium.position.set(side * 0.42, 3.08, -0.02);
+  ilium.rotation.set(0.2, side * 0.35, side * -0.45);
+  ilium.scale.set(1, 1, 0.34);
+  registerMesh('Pelvis', ilium);
+
+  // Lengkungan Iskium & Pubis (Cincin Obturator)
+  addCurvedBone('Pelvis', [
+    [side * 0.45, 2.94, 0.04],
+    [side * 0.44, 2.66, 0.06],
+    [side * 0.22, 2.62, 0.16],
+    [0, 2.74, 0.22]
+  ], 0.055, 0xe5d8bc);
+});
+
+// --- H. ANGGOTA GERAK BAWAH (Femur, Patella, Tibia, Fibula, Tulang Kaki) ---
+[-1, 1].forEach(side => {
+  const hipSocket = [side * 0.44, 2.84, 0.04];
+  const femurHead = [side * 0.54, 2.76, 0.03];
+  const knee = [side * 0.44, 1.48, 0.03];
+  const ankleTibia = [side * 0.44, 0.32, 0.03];
+  const ankleFibula = [side * 0.54, 0.34, -0.03];
+
+  // Leher femur & batang femur
+  addLimbBone('Femur', hipSocket, femurHead, 0.085, 0.075, 1.35);
+  addLimbBone('Femur', femurHead, knee, 0.115, 0.105, 1.32);
+
+  // Patella (Tempurung lutut)
+  const patella = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), makeBoneMaterial(0xf2e7ce));
+  patella.position.set(side * 0.44, 1.50, 0.17);
+  patella.scale.set(0.95, 1.15, 0.55);
+  registerMesh('Patella', patella);
+
+  // Tibia (Tulang kering) & Fibula (Tulang betis)
+  addLimbBone('Tibia', [side * 0.43, 1.42, 0.03], ankleTibia, 0.095, 0.072, 1.3);
+  addLimbBone('Fibula', [side * 0.55, 1.38, -0.04], ankleFibula, 0.042, 0.038, 1.25);
+
+  // Tulang Kaki (Tarsal, Tumit, Metatarsal, dan 5 Jari Kaki)
+  const tarsus = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.34), makeBoneMaterial(0xe6dac0));
+  tarsus.position.set(side * 0.45, 0.19, 0.11);
+  registerMesh('Tulang kaki', tarsus);
+
+  for (let t = 0; t < 5; t++) {
+    const xToe = side * (0.37 + t * 0.04);
+    const zEnd = 0.46 - t * 0.022;
+    addLimbBone(
+      'Tulang kaki',
+      [xToe, 0.15, 0.26],
+      [xToe * 1.03, 0.11, zEnd],
+      0.024, 0.018, 1.15
+    );
+  }
+});
+
+// --- I. PEDESTAL HOLOGRAM FUTURISTIK ---
+const pedestal = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.55, 1.75, 0.10, 64),
+  new THREE.MeshStandardMaterial({ color: 0x0e3463, metalness: 0.7, roughness: 0.25 })
+);
+pedestal.position.y = 0.02;
+pedestal.receiveShadow = true;
+model.add(pedestal);
+
+const outerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.52, 0.022, 10, 80),
+  new THREE.MeshBasicMaterial({ color: 0x35c9ff })
+);
+outerRing.rotation.x = Math.PI / 2;
+outerRing.position.y = 0.08;
+model.add(outerRing);
+
+const innerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.12, 0.012, 8, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffc94a })
+);
+innerRing.rotation.x = Math.PI / 2;
+innerRing.position.y = 0.08;
+model.add(innerRing);
+
+// ==========================================
+// 4. INTERAKSI HOVER, KLIK, HIGHLIGHT & PULSE
+// ==========================================
+let selectedBone = 'Tengkorak';
+let hoveredBone = null;
+let currentTab = 'info';
+let pulseTime = 0;
+
+function updateBoneHighlights() {
+  BONE_NAMES.forEach(name => {
+    const isSelected = name === selectedBone;
+    const isHovered = name === hoveredBone && !isSelected;
+
+    boneMeshes[name].forEach(mesh => {
+      const mat = mesh.material;
+      if (isSelected) {
+        mat.emissive.setHex(0xffa726);
+        mat.emissiveIntensity = 0.58;
+        mat.opacity = 1;
+      } else if (isHovered) {
+        mat.emissive.setHex(0x29b6f6);
+        mat.emissiveIntensity = 0.42;
+        mat.opacity = xrayMode ? 0.85 : 1;
+      } else {
+        mat.emissive.setHex(0x000000);
+        mat.emissiveIntensity = 0;
+        mat.opacity = xrayMode ? 0.34 : 1;
+      }
+    });
+  });
+}
+
+function selectBone(name, smoothFocus = false) {
+  if (!BONE_DATA[name]) return;
+  selectedBone = name;
+  pulseTime = 1.0; // Memicu efek pulse halus pada tulang terpilih
+  updateBoneHighlights();
+
+  const data = BONE_DATA[name];
+  document.querySelector('#boneTitle').textContent = name;
+  document.querySelector('#activeIndicator').textContent = `Terpilih: ${name}`;
+  document.querySelector('#boneBadges').innerHTML = `
+    <span class="badge badge-group">Rangka ${data.group}</span>
+    <span class="badge badge-type">${data.type}</span>
+  `;
+  document.querySelector('#boneSvgBox').innerHTML = getBoneSvg(data.svg);
+
+  // Update status chip cepat
+  document.querySelectorAll('.q-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.bone === name);
+  });
+
+  renderPanelContent(true);
+
+  if (smoothFocus && boneMeshes[name].length > 0) {
+    const box = new THREE.Box3();
+    boneMeshes[name].forEach(m => box.expandByObject(m));
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    controls.target.set(0, THREE.MathUtils.clamp(center.y, 0.8, 5.6), 0);
+  }
+}
+
+function renderPanelContent(animate = false) {
+  const d = BONE_DATA[selectedBone];
+  const box = document.querySelector('#boneInfo');
+  if (animate) {
+    box.classList.remove('pulse-update');
+    void box.offsetWidth; // trigger reflow
+    box.classList.add('pulse-update');
+  }
+
+  if (currentTab === 'info') {
+    box.innerHTML = `
+      <h3>📍 Informasi Anatomi</h3>
+      <p><b>Letak:</b> ${d.where}</p>
+      <p><b>Klasifikasi Bentuk:</b> ${d.type}</p>
+      <p><b>Kelompok Rangka:</b> Rangka ${d.group}</p>
+    `;
+  } else if (currentTab === 'fungsi') {
+    box.innerHTML = `
+      <h3>⚙️ Fungsi Utama</h3>
+      <p>${d.fungsi}</p>
+    `;
+  } else {
+    box.innerHTML = `
+      <h3>💡 Fakta Menarik</h3>
+      <p>${d.fact}</p>
+    `;
+  }
+}
+
+// Render Daftar Cepat Tulang di Bawah Viewer
+const quickChipsContainer = document.querySelector('#quickChips');
+BONE_NAMES.forEach(name => {
+  const btn = document.createElement('button');
+  btn.className = 'q-chip';
+  btn.dataset.bone = name;
+  btn.textContent = name;
+  btn.onclick = () => selectBone(name, true);
+  quickChipsContainer.appendChild(btn);
+});
+
+// Tab Informasi Panel Kanan
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    renderPanelContent(true);
+  };
+});
+
+// Tombol "Buka Kartu Anatomi Tulang Ini"
+document.querySelector('#openInCardsBtn').onclick = () => {
+  switchView('cards');
+  showCardDetail(selectedBone);
+  document.querySelector('#cardDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
+// Raycaster Hover & Klik
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.querySelector('#boneTooltip');
+let pointerDownPos = { x: 0, y: 0 };
+
+canvas.addEventListener('pointermove', e => {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(clickable, false);
+
+  if (hits.length > 0) {
+    const boneName = hits[0].object.userData.bone;
+    canvas.style.cursor = 'pointer';
+    if (hoveredBone !== boneName) {
+      hoveredBone = boneName;
+      updateBoneHighlights();
+    }
+    document.querySelector('#tooltipTitle').textContent = boneName;
+    document.querySelector('#tooltipSub').textContent = `Rangka ${BONE_DATA[boneName].group} · Klik untuk detail`;
+    tooltip.style.left = `${e.clientX}px`;
+    tooltip.style.top = `${e.clientY}px`;
+    tooltip.classList.add('visible');
+  } else {
+    canvas.style.cursor = 'grab';
+    if (hoveredBone !== null) {
+      hoveredBone = null;
+      updateBoneHighlights();
+    }
+    tooltip.classList.remove('visible');
+  }
+});
+
+canvas.addEventListener('pointerleave', () => {
+  hoveredBone = null;
+  updateBoneHighlights();
+  tooltip.classList.remove('visible');
+});
+
+canvas.addEventListener('pointerdown', e => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+});
+
+canvas.addEventListener('pointerup', e => {
+  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  // Hanya anggap klik jika tidak sedang menyeret orbit kamera
+  if (dist < 6) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(clickable, false);
+    if (hits.length > 0) {
+      selectBone(hits[0].object.userData.bone, false);
+    }
+  }
+});
+
+// Kontrol Viewer (X-Ray, Putar Otomatis, Reset)
+let spinning = false;
+const spinBtn = document.querySelector('#spin');
+spinBtn.onclick = () => {
+  spinning = !spinning;
+  spinBtn.textContent = spinning ? '▶ Putar: ON' : '⏸ Putar';
+  spinBtn.classList.toggle('toggle-on', spinning);
+};
+
+const xrayBtn = document.querySelector('#toggleXray');
+xrayBtn.onclick = () => {
+  xrayMode = !xrayMode;
+  xrayBtn.classList.toggle('toggle-on', xrayMode);
+  updateBoneHighlights();
+};
+
+document.querySelector('#reset').onclick = () => {
+  model.rotation.y = 0;
+  camera.position.copy(DEFAULT_CAM_POS);
+  controls.target.copy(DEFAULT_TARGET);
+  controls.update();
+};
+
+// Resize & Animation Loop
+function resizeRenderer() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resizeRenderer).observe(canvas);
+resizeRenderer();
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (spinning) {
+    model.rotation.y += 0.0045;
+  }
+  if (pulseTime > 0) {
+    pulseTime = Math.max(0, pulseTime - 0.035);
+    const pulseBoost = 0.58 + Math.sin(pulseTime * Math.PI) * 0.45;
+    boneMeshes[selectedBone]?.forEach(m => {
+      m.material.emissiveIntensity = pulseBoost;
+    });
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+selectBone('Tengkorak');
+
+// ==========================================
+// 5. NAVIGASI ANTAR TAB
+// ==========================================
+function switchView(viewId) {
+  document.querySelectorAll('nav button').forEach(x => {
+    x.classList.toggle('active', x.dataset.view === viewId);
+  });
+  document.querySelectorAll('.view').forEach(v => {
+    v.classList.toggle('show', v.id === viewId);
+  });
+  if (viewId === 'explore') {
+    setTimeout(resizeRenderer, 60);
+  }
+}
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.onclick = () => switchView(btn.dataset.view);
+});
+
+document.querySelectorAll('[data-jump]').forEach(card => {
+  card.onclick = () => switchView(card.dataset.jump);
+});
+
+// ==========================================
+// 6. KUIS INTERAKTIF
+// ==========================================
+const questions = [
+  { q: 'Tulang pipih yang berfungsi melindungi otak adalah …', o: ['Femur', 'Tengkorak', 'Tibia', 'Radius'], a: 1, e: 'Tengkorak membentuk rongga kranium yang melindungi otak dari benturan.' },
+  { q: 'Contoh tulang yang termasuk anggota rangka aksial adalah …', o: ['Humerus', 'Pelvis', 'Tulang rusuk', 'Femur'], a: 2, e: 'Tulang rusuk (kosta) berada pada sumbu utama tubuh sehingga termasuk rangka aksial.' },
+  { q: 'Femur dan humerus diklasifikasikan ke dalam bentuk tulang …', o: ['Pipih', 'Pendek', 'Sesamoid', 'Pipa'], a: 3, e: 'Femur dan humerus berbentuk silindris memanjang sehingga termasuk tulang pipa.' },
+  { q: 'Tulang sesamoid yang terletak di depan sendi lutut disebut …', o: ['Patella', 'Fibula', 'Ulna', 'Sternum'], a: 0, e: 'Patella (tempurung lutut) berkembang di dalam tendon otot paha depan.' },
+  { q: 'Tulang selangka yang menghubungkan sternum dengan skapula adalah …', o: ['Klavikula', 'Radius', 'Tibia', 'Pelvis'], a: 0, e: 'Klavikula atau tulang selangka menyangga gelang bahu di dada bagian atas.' }
+];
+
+let qi = 0, score = 0, answered = false;
+
+function loadQuiz() {
+  answered = false;
+  const q = questions[qi];
+  document.querySelector('#qCount').textContent = `Pertanyaan ${qi + 1} dari ${questions.length}`;
+  document.querySelector('#question').textContent = q.q;
+  document.querySelector('#bar').style.width = `${(qi / questions.length) * 100}%`;
+  document.querySelector('#quizFeedback').textContent = '';
+  const nextBtn = document.querySelector('#next');
+  nextBtn.style.display = 'none';
+
+  const optWrap = document.querySelector('#options');
+  optWrap.innerHTML = '';
+  q.o.forEach((optText, idx) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-option';
+    b.textContent = `${'ABCD'[idx]}. ${optText}`;
+    b.onclick = () => {
+      if (answered) return;
+      answered = true;
+      const ok = idx === q.a;
+      if (ok) score++;
+      const fb = document.querySelector('#quizFeedback');
+      fb.textContent = (ok ? '✅ Benar! ' : '❌ Belum tepat. ') + q.e;
+      fb.style.color = ok ? '#7cf2a6' : '#ffd06a';
+      document.querySelectorAll('.quiz-option').forEach((btnOpt, i) => {
+        btnOpt.disabled = true;
+        if (i === q.a) btnOpt.style.borderColor = '#7cf2a6';
+      });
+      nextBtn.style.display = 'inline-block';
+      nextBtn.textContent = qi === questions.length - 1 ? 'Lihat hasil akhir' : 'Pertanyaan berikutnya →';
+    };
+    optWrap.appendChild(b);
+  });
+}
+
+document.querySelector('#next').onclick = () => {
+  if (qi < questions.length - 1) {
+    qi++;
+    loadQuiz();
+  } else {
+    document.querySelector('#bar').style.width = '100%';
+    document.querySelector('#question').textContent = `🎉 Kuis Selesai! Skor kamu: ${score} dari ${questions.length}`;
+    document.querySelector('#options').innerHTML = '';
+    document.querySelector('#quizFeedback').textContent = score >= 4
+      ? 'Luar biasa! Pemahamanmu tentang sistem rangka manusia sangat baik.'
+      : 'Bagus! Coba jelajahi kembali model 3D dan kartu tulang untuk memperdalam pemahamanmu.';
+    const nextBtn = document.querySelector('#next');
+    nextBtn.textContent = 'Ulangi Kuis';
+    nextBtn.onclick = () => {
+      qi = 0;
+      score = 0;
+      location.hash = '';
+      loadQuiz();
+      nextBtn.onclick = defaultQuizNext;
+    };
+  }
+};
+const defaultQuizNext = document.querySelector('#next').onclick;
+loadQuiz();
+
+// ==========================================
+// 7. BONE MATCH CHALLENGE
+// ==========================================
+const matches = [
+  ['Tulang terpanjang dan terkuat pada tubuh manusia', 'Femur', ['Femur', 'Radius', 'Patella', 'Sternum']],
+  ['Tulang pipih segitiga yang terletak di punggung atas', 'Skapula', ['Skapula', 'Tibia', 'Fibula', 'Ulna']],
+  ['Tulang sesamoid pada bagian depan sendi lutut', 'Patella', ['Patella', 'Humerus', 'Pelvis', 'Klavikula']],
+  ['Tulang yang melingkari dan melindungi rongga dada', 'Tulang rusuk', ['Tulang rusuk', 'Femur', 'Radius', 'Pelvis']],
+  ['Tulang kering pada tungkai bawah sisi dalam', 'Tibia', ['Tibia', 'Fibula', 'Ulna', 'Humerus']]
+];
+
+let mi = 0, ms = 0, mAnswered = false;
+
+function loadMatch() {
+  mAnswered = false;
+  const m = matches[mi];
+  document.querySelector('#matchCount').textContent = `Tantangan ${mi + 1} dari ${matches.length}`;
+  document.querySelector('#matchBar').style.width = `${(mi / matches.length) * 100}%`;
+  document.querySelector('#matchPrompt').textContent = `Petunjuk: "${m[0]}"`;
+  document.querySelector('#matchFeedback').textContent = '';
+  const nextBtn = document.querySelector('#matchNext');
+  nextBtn.style.display = 'none';
+
+  const wrap = document.querySelector('#matchOptions');
+  wrap.innerHTML = '';
+  m[2].forEach(choice => {
+    const b = document.createElement('button');
+    b.className = 'match-option';
+    b.textContent = choice;
+    b.onclick = () => {
+      if (mAnswered) return;
+      mAnswered = true;
+      const ok = choice === m[1];
+      if (ok) ms++;
+      const fb = document.querySelector('#matchFeedback');
+      fb.textContent = ok ? `✅ Tepat! ${m[1]} cocok dengan deskripsi tersebut.` : `❌ Belum tepat. Jawaban yang benar adalah ${m[1]}.`;
+      fb.style.color = ok ? '#7cf2a6' : '#ffd06a';
+      document.querySelectorAll('.match-option').forEach(btnM => {
+        btnM.disabled = true;
+        if (btnM.textContent === m[1]) btnM.style.borderColor = '#7cf2a6';
+      });
+      nextBtn.style.display = 'inline-block';
+      nextBtn.textContent = mi === matches.length - 1 ? 'Lihat skor akhir' : 'Lanjut →';
+    };
+    wrap.appendChild(b);
+  });
+}
+
+const defaultMatchNext = () => {
+  if (mi < matches.length - 1) {
+    mi++;
+    loadMatch();
+  } else {
+    document.querySelector('#matchBar').style.width = '100%';
+    document.querySelector('#matchPrompt').textContent = `🏆 Tantangan Selesai! Skor: ${ms} / ${matches.length}`;
+    document.querySelector('#matchOptions').innerHTML = '';
+    document.querySelector('#matchFeedback').textContent = 'Klik tombol di bawah untuk bermain kembali dan menguji kecepatan ingatanmu.';
+    const nextBtn = document.querySelector('#matchNext');
+    nextBtn.textContent = 'Main Lagi';
+    nextBtn.onclick = () => {
+      mi = 0;
+      ms = 0;
+      loadMatch();
+      nextBtn.onclick = defaultMatchNext;
+    };
+  }
+};
+document.querySelector('#matchNext').onclick = defaultMatchNext;
+loadMatch();
+
+// ==========================================
+// 8. KARTU ANATOMI TULANG + LOMPAT KE 3D
+// ==========================================
+function renderBoneCards() {
+  const query = (document.querySelector('#boneSearch').value || '').toLowerCase().trim();
+  const filter = document.querySelector('#boneFilter').value;
+
+  const filtered = BONE_NAMES.filter(name => {
+    const item = BONE_DATA[name];
+    const matchText = name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query) || item.where.toLowerCase().includes(query);
+    const matchGroup = filter === 'semua' || item.group === filter;
+    return matchText && matchGroup;
+  });
+
+  const container = document.querySelector('#boneCards');
+  if (filtered.length === 0) {
+    container.innerHTML = '<p>Tulang tidak ditemukan. Coba gunakan kata kunci pencarian lain.</p>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(name => {
+    const item = BONE_DATA[name];
+    return `
+      <button class="bone-card" data-bone-card="${name}">
+        <div class="bone-art">${getBoneSvg(item.svg)}</div>
+        <strong>${name}</strong>
+        <small>${item.type} · Rangka ${item.group}</small>
+      </button>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-bone-card]').forEach(btn => {
+    btn.onclick = () => showCardDetail(btn.dataset.boneCard);
+  });
+}
+
+function showCardDetail(name) {
+  const item = BONE_DATA[name];
+  if (!item) return;
+
+  document.querySelectorAll('.bone-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.boneCard === name);
+  });
+
+  const detailBox = document.querySelector('#cardDetail');
+  detailBox.innerHTML = `
+    <div class="bone-art">${getBoneSvg(item.svg)}</div>
+    <div>
+      <h3>${name}</h3>
+      <p><b>Kelompok:</b> Rangka ${item.group} &nbsp;·&nbsp; <b>Bentuk:</b> ${item.type}</p>
+      <p><b>Letak:</b> ${item.where}</p>
+      <p><b>Fungsi:</b> ${item.fungsi}</p>
+      <p><b>Ciri Anatomi:</b> ${item.detail}</p>
+      <button class="btn-3d-jump" id="jumpTo3dBtn">🦴 Lihat &amp; Sorot di Model 3D</button>
+    </div>
+  `;
+
+  document.querySelector('#jumpTo3dBtn').onclick = () => {
+    switchView('explore');
+    selectBone(name, true);
+  };
+}
+
+document.querySelector('#boneSearch').addEventListener('input', renderBoneCards);
+document.querySelector('#boneFilter').addEventListener('change', renderBoneCards);
+renderBoneCards();
+showCardDetail('Tengkorak');
+</script>
+</body>
+</html>
